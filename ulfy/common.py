@@ -1,4 +1,4 @@
-from ufl.core.terminal import Terminal
+from ufl_legacy.core.terminal import Terminal
 from sympy import Expr, Matrix, symbols
 from numpy import number
 

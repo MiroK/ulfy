@@ -1,7 +1,7 @@
-from ufl.algorithms.apply_derivatives import apply_derivatives
-from ufl.conditional import EQ, NE, GT, LT, GE, LE, MaxValue, MinValue
+from ufl_legacy.algorithms.apply_derivatives import apply_derivatives
+from ufl_legacy.conditional import EQ, NE, GT, LT, GE, LE, MaxValue, MinValue
 from functools import reduce
-import ufl, dolfin, sympy, operator
+import ufl_legacy, dolfin, sympy, operator
 from random import sample
 import numpy as np
 
@@ -35,10 +35,10 @@ def make_rule(rule):
 def terminal_rule(expr, subs, rules, coordnames=DEFAULT_NAMES):
     '''Translate UFL terminals'''
     # Compute
-    if isinstance(expr, (ufl.algebra.ScalarValue, ufl.algebra.IntValue)):
+    if isinstance(expr, (ufl_legacy.algebra.ScalarValue, ufl_legacy.algebra.IntValue)):
         return expr.value()
 
-    if isinstance(expr, ufl.constantvalue.Zero):
+    if isinstance(expr, ufl_legacy.constantvalue.Zero):
         if expr.ufl_shape == ():
             return 0
         else:
@@ -73,10 +73,10 @@ def terminal_rule(expr, subs, rules, coordnames=DEFAULT_NAMES):
                 return sympy.Matrix(np.array(syms).reshape(expr.ufl_shape))
             
             
-    if isinstance(expr, ufl.constantvalue.Identity):
+    if isinstance(expr, ufl_legacy.constantvalue.Identity):
         return sympy.eye(expr.ufl_shape[0])
 
-    if isinstance(expr, ufl.geometry.SpatialCoordinate):
+    if isinstance(expr, ufl_legacy.geometry.SpatialCoordinate):
         return sympy.Matrix(coordnames[:expr.ufl_shape[0]]) # A column vector
 
     # Look it up
@@ -170,7 +170,7 @@ def indexed_rule(expr, subs, rules):
     f, indices = expr.ufl_operands
     # Compute indices
     shape = f.ufl_shape
-    indices = tuple(slice(l) if isinstance(index, ufl.indexed.Index) else int(index)
+    indices = tuple(slice(l) if isinstance(index, ufl_legacy.indexed.Index) else int(index)
                     for l, index in zip(shape, indices))
     # Get what to index
     f = ufl_to_sympy(f, subs, rules)
@@ -192,7 +192,7 @@ def component_tensor_rule(expr, subs, rules):
 def index_sum_rule(expr, subs, rules):
     '''Index sum compiles into a function'''
     body, summation_indices = expr.ufl_operands
-    assert isinstance(body, ufl.algebra.Product)
+    assert isinstance(body, ufl_legacy.algebra.Product)
     # Eval arguments of product
     a, b = body.ufl_operands
     # These are both indexed. I assume that these are A*B aor A*v and
@@ -252,77 +252,77 @@ def _list_tensor(*comps):
 # I start with exception which are not done via make_rule
 DEFAULT_RULES = {
     # Calculus
-    ufl.differentiation.Grad: grad_rule,
-    ufl.differentiation.Div: div_rule,
-    ufl.differentiation.Curl: curl_rule,
-    ufl.differentiation.NablaGrad: nabla_grad_rule,
-    ufl.differentiation.NablaDiv: nabla_div_rule,
+    ufl_legacy.differentiation.Grad: grad_rule,
+    ufl_legacy.differentiation.Div: div_rule,
+    ufl_legacy.differentiation.Curl: curl_rule,
+    ufl_legacy.differentiation.NablaGrad: nabla_grad_rule,
+    ufl_legacy.differentiation.NablaDiv: nabla_div_rule,
     # Delegate job
     # TODO here I disregard label
-    ufl.differentiation.Variable: lambda e, s, r: ufl_to_sympy(e.ufl_operands[0], s, r),
+    ufl_legacy.differentiation.Variable: lambda e, s, r: ufl_to_sympy(e.ufl_operands[0], s, r),
     # Diff and try again
-    ufl.differentiation.VariableDerivative: lambda e, s, r: ufl_to_sympy(apply_derivatives(e), s, r),
+    ufl_legacy.differentiation.VariableDerivative: lambda e, s, r: ufl_to_sympy(apply_derivatives(e), s, r),
     # Indexing
-    ufl.indexed.Indexed: indexed_rule,
-    ufl.tensors.ComponentTensor: component_tensor_rule,
-    ufl.indexsum.IndexSum: index_sum_rule,
+    ufl_legacy.indexed.Indexed: indexed_rule,
+    ufl_legacy.tensors.ComponentTensor: component_tensor_rule,
+    ufl_legacy.indexsum.IndexSum: index_sum_rule,
 }
 # And now the rest
 DEFAULT_RULES.update(
     dict((node, make_rule(rule)) for (node, rule) in
          (
              # Algebra
-             (ufl.algebra.Sum, lambda a, b: a+b),
-             (ufl.algebra.Abs, lambda a: abs(a)),
-             (ufl.algebra.Division, lambda a, b: a/b),  
-             (ufl.algebra.Product, lambda a, b: a*b),
-             (ufl.algebra.Power, lambda a, b: a**b),
-             (ufl.algebra.Conj, lambda a: a),
+             (ufl_legacy.algebra.Sum, lambda a, b: a+b),
+             (ufl_legacy.algebra.Abs, lambda a: abs(a)),
+             (ufl_legacy.algebra.Division, lambda a, b: a/b),  
+             (ufl_legacy.algebra.Product, lambda a, b: a*b),
+             (ufl_legacy.algebra.Power, lambda a, b: a**b),
+             (ufl_legacy.algebra.Conj, lambda a: a),
              # Tensor algebra
-             (ufl.tensoralgebra.Determinant, lambda a: a.det()),
-             (ufl.tensoralgebra.Inverse, lambda a: a.inv()),
-             (ufl.tensoralgebra.Transposed, lambda a: a.T),
-             (ufl.tensoralgebra.Trace, lambda a: a.trace()),
-             (ufl.tensoralgebra.Sym, lambda a: (a + a.T)/2),
-             (ufl.tensoralgebra.Skew, lambda a: (a - a.T)/2),
-             (ufl.tensoralgebra.Deviatoric, lambda a: a - a.trace()*sympy.eye(a.rows)/a.rows),
-             (ufl.tensoralgebra.Cofactor, lambda a: a.det()*(a.inv().T)),
-             (ufl.tensoralgebra.Cross, lambda a, b: a.cross(b)),
-             (ufl.tensoralgebra.Outer, lambda a, b: with_numpy(np.outer, a, b)),
-             (ufl.tensoralgebra.Dot, lambda a, b: with_numpy(np.dot, a, b)),
-             (ufl.tensoralgebra.Inner, _inner),
+             (ufl_legacy.tensoralgebra.Determinant, lambda a: a.det()),
+             (ufl_legacy.tensoralgebra.Inverse, lambda a: a.inv()),
+             (ufl_legacy.tensoralgebra.Transposed, lambda a: a.T),
+             (ufl_legacy.tensoralgebra.Trace, lambda a: a.trace()),
+             (ufl_legacy.tensoralgebra.Sym, lambda a: (a + a.T)/2),
+             (ufl_legacy.tensoralgebra.Skew, lambda a: (a - a.T)/2),
+             (ufl_legacy.tensoralgebra.Deviatoric, lambda a: a - a.trace()*sympy.eye(a.rows)/a.rows),
+             (ufl_legacy.tensoralgebra.Cofactor, lambda a: a.det()*(a.inv().T)),
+             (ufl_legacy.tensoralgebra.Cross, lambda a, b: a.cross(b)),
+             (ufl_legacy.tensoralgebra.Outer, lambda a, b: with_numpy(np.outer, a, b)),
+             (ufl_legacy.tensoralgebra.Dot, lambda a, b: with_numpy(np.dot, a, b)),
+             (ufl_legacy.tensoralgebra.Inner, _inner),
              # Math functions of one argument
-             (ufl.mathfunctions.Sin, sympy.sin),
-             (ufl.mathfunctions.Cos, sympy.cos),
-             (ufl.mathfunctions.Sqrt, sympy.sqrt),
-             (ufl.mathfunctions.Exp, sympy.exp),
-             (ufl.mathfunctions.Ln, sympy.log),
-             (ufl.mathfunctions.Tan, sympy.tan),
-             (ufl.mathfunctions.Sinh, sympy.sinh),
-             (ufl.mathfunctions.Cosh, sympy.cosh),
-             (ufl.mathfunctions.Tanh, sympy.tanh),
-             (ufl.mathfunctions.Asin, sympy.asin),
-             (ufl.mathfunctions.Acos, sympy.acos),
-             (ufl.mathfunctions.Atan, sympy.atan),
-             (ufl.mathfunctions.Atan2, sympy.atan2),
-             (ufl.mathfunctions.Erf, sympy.erf),
+             (ufl_legacy.mathfunctions.Sin, sympy.sin),
+             (ufl_legacy.mathfunctions.Cos, sympy.cos),
+             (ufl_legacy.mathfunctions.Sqrt, sympy.sqrt),
+             (ufl_legacy.mathfunctions.Exp, sympy.exp),
+             (ufl_legacy.mathfunctions.Ln, sympy.log),
+             (ufl_legacy.mathfunctions.Tan, sympy.tan),
+             (ufl_legacy.mathfunctions.Sinh, sympy.sinh),
+             (ufl_legacy.mathfunctions.Cosh, sympy.cosh),
+             (ufl_legacy.mathfunctions.Tanh, sympy.tanh),
+             (ufl_legacy.mathfunctions.Asin, sympy.asin),
+             (ufl_legacy.mathfunctions.Acos, sympy.acos),
+             (ufl_legacy.mathfunctions.Atan, sympy.atan),
+             (ufl_legacy.mathfunctions.Atan2, sympy.atan2),
+             (ufl_legacy.mathfunctions.Erf, sympy.erf),
              # Math functions of two arguments
-             (ufl.mathfunctions.BesselI, sympy.functions.special.bessel.besseli),
-             (ufl.mathfunctions.BesselY, sympy.functions.special.bessel.bessely),
-             (ufl.mathfunctions.BesselJ, sympy.functions.special.bessel.besselj),
-             (ufl.mathfunctions.BesselK, sympy.functions.special.bessel.besselk),
+             (ufl_legacy.mathfunctions.BesselI, sympy.functions.special.bessel.besseli),
+             (ufl_legacy.mathfunctions.BesselY, sympy.functions.special.bessel.bessely),
+             (ufl_legacy.mathfunctions.BesselJ, sympy.functions.special.bessel.besselj),
+             (ufl_legacy.mathfunctions.BesselK, sympy.functions.special.bessel.besselk),
              # Boolean
              (EQ, sympy.Eq), (NE, sympy.Ne), (GT, sympy.Gt), (LT, sympy.Lt), (GE, sympy.Ge), (LE, sympy.Le),
              # Conditionals
-             (ufl.operators.AndCondition, sympy.And),
-             (ufl.operators.OrCondition, sympy.Or),
-             (ufl.operators.NotCondition, sympy.Not),
-             (ufl.operators.Conditional, lambda c, t, f: sympy.Piecewise((t, c), (f, True))),
+             (ufl_legacy.operators.AndCondition, sympy.And),
+             (ufl_legacy.operators.OrCondition, sympy.Or),
+             (ufl_legacy.operators.NotCondition, sympy.Not),
+             (ufl_legacy.operators.Conditional, lambda c, t, f: sympy.Piecewise((t, c), (f, True))),
              #
              (MaxValue, sympy.Max),
              (MinValue, sympy.Min),
              # Indexing    
-             (ufl.tensors.ListTensor, _list_tensor)
+             (ufl_legacy.tensors.ListTensor, _list_tensor)
          )
     )
 )

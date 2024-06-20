@@ -5,7 +5,7 @@ import sympy as sp
 from .common import (is_scalar, is_number, is_vector, is_matrix, is_terminal,
                     str_to_num, DEFAULT_NAMES)
 from .ufl_sympy import ufl_to_sympy, DEFAULT_RULES
-from ufl.differentiation import Variable
+from ufl_legacy.differentiation import Variable
 
 
 def expr_body(expr, coordnames=DEFAULT_NAMES, **kwargs):
@@ -133,6 +133,7 @@ def Expression(body, **kwargs):
         for p, v in list(user_parameters.items()):
             if p not in kwargs: kwargs[p] = v
         # Build it
+        
         return Expression(body, **kwargs)
     
     # We have strings, lists and call dolfin
