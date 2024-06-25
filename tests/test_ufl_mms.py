@@ -1,7 +1,7 @@
 from dolfin import *
 from ulfy import Expression
 import sympy as sp
-import ufl
+import ufl_legacy
 
 
 def test_ufl_mms_1d():
@@ -573,7 +573,7 @@ def test_conditional():
     e_.t = 2.
     assert check(e, e_)
 
-    e = conditional(ufl.operators.And(gt(v + 2, v), lt(v**2, 3)), v**2, v)
+    e = conditional(ufl_legacy.operators.And(gt(v + 2, v), lt(v**2, 3)), v**2, v)
     e_ = Expression(e, subs={v: f}, degree=DEG)
     e_.t = 2.
     assert check(e, e_)
